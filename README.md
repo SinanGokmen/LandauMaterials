@@ -1,131 +1,133 @@
 <p align="center">
-  <img src="gorseller/logo_koyu.png" alt="LandauMaterials" width="560">
+  <img src="images/logo_dark.png" alt="LandauMaterials" width="560">
 </p>
 
 # LandauMaterials
 
-**Savunma ve havacılık malzemeleri için yapay zekâ destekli formülasyon platformu.**
+**An AI-driven formulation platform for defense and aerospace materials.**
 
-Daha az deneyle doğru malzemeye ulaşmak istiyoruz. Mühendis ihtiyacını düz cümleyle yazıyor ("120 °C'ye dayanan, alüminyuma yapışan epoksi" gibi), sistem denenmeye değer birkaç formülasyon öneriyor, laboratuvar sonucu da tekrar sisteme dönüyor.
+We want to reach the right material with fewer experiments. An engineer describes what they need in plain language ("an epoxy that bonds to aluminium and holds at 120 °C"), the system proposes a few formulations worth testing, and the lab results flow back into the system.
 
-İTÜ'de iki öğrenci olarak bu fikirle TÜBİTAK BiGG (1812) programına başvurduk. Bu repo fikrin kendisini, ilk denememizi ve sunum dosyalarımızı bir arada tutmak için açıldı.
+We are two students at Istanbul Technical University (ITU) and applied to TÜBİTAK's BiGG (1812) entrepreneurship program with this idea. This repository keeps the idea, our first experiment and our pitch materials in one place.
+
+Website: [landaumaterials.github.io](https://landaumaterials.github.io)
 
 <p align="center">
-  <img src="gorseller/tek_sayfa_ozet.png" alt="Tek sayfa özet" width="900">
+  <img src="images/one_pager.png" alt="One-page summary" width="900">
 </p>
 
 ---
 
-## Problem
+## The problem
 
-- **Ar-Ge uzun ve pahalı.** Her aday için numune hazırlanıyor, kürleniyor, test ediliyor. Tek bir ürün aylarca sürebiliyor.
-- **Bilgi kişilere bağlı.** Hangi bileşenin hangi oranda kullanılacağı çoğu zaman tecrübeyle seçiliyor. Eski deney verisi dağınık dosyalarda kalıyor.
-- **Dışa bağımlılık var.** Kritik malzemelerin bir kısmı ithal. Mevcut yazılımlar çoğunlukla bulutta çalışıyor; savunma firmaları formülasyon verisini dışarı yükleyemiyor.
+- **R&D is slow and expensive.** Every candidate needs a sample, a cure cycle and a test. A single product can take months.
+- **Knowledge lives in people.** Which component to use, and at what ratio, often comes down to experience. Old experiment data sits in scattered files.
+- **Import dependence.** Some critical materials are imported. Existing software is mostly cloud-based, and defense companies cannot upload formulation data.
 
-## Ne yapıyoruz
+## What we are building
 
-Platformu dört adımlı bir döngü olarak düşünüyoruz:
+We think of the platform as a four-step loop:
 
-1. **Hedef** – Mühendis istediği özellikleri yazar (sıcaklık, yapışma, viskozite, iletkenlik vb.).
-2. **Ajanlar + modeller** – Formülasyon ajanları isteği parçalara ayırır. Sayıları dil modeli tahmin etmez; ölçülmüş veri ve simülasyonla eğitilmiş modeller tahmin eder.
-3. **Öneri** – Tahmini özellikleri ve güven aralığıyla 5–10 aday çıkar.
-4. **Test** – Laboratuvar sonucu sisteme geri döner, modeller güncellenir.
+1. **Target**: the engineer writes the properties they need (temperature, adhesion, viscosity, conductivity and so on).
+2. **Agents + models**: formulation agents break the request into tasks. The numbers are predicted by models trained on measured data and simulation, not by the language model.
+3. **Suggest**: 5–10 candidates, each with predicted properties and a confidence range.
+4. **Test**: lab results come back into the system and the models are updated.
 
-### Formülasyon ajanları
+### Formulation agents
 
-| Ajan | Görevi |
+| Agent | Job |
 |---|---|
-| Bileşen seçimi | Reçine, sertleştirici, dolgu, katkı adaylarını belirler |
-| Oran optimizasyonu | Çok amaçlı / Bayesçi optimizasyonla oranları ayarlar |
-| Proses | Kürleme sıcaklığı, süre gibi proses koşullarını önerir |
-| Eleştirmen | Önerileri kurallara, güvenlik ve uyumluluk açısından kontrol eder |
-| Deney planlama | Sonraki turda hangi deneyin en çok bilgi kazandıracağını seçer |
+| Component selection | Picks candidate resins, hardeners, fillers and additives |
+| Ratio optimization | Tunes ratios with multi-objective / Bayesian optimization |
+| Process | Suggests process conditions such as cure temperature and time |
+| Critic | Checks suggestions against rules, safety and compatibility |
+| Experiment planning | Chooses which experiment will teach us the most next round |
 
-Hepsini yerel çalışan bir yönetici dil modeli koordine ediyor. Dil modelinin işi isteği anlamak, görevleri dağıtmak ve sonucu açıklamak. Sayısal tahmin ayrı modellerde.
+A local orchestrator LLM coordinates them. Its job is to understand the request, route the work and explain the result. Numeric prediction lives in separate models.
 
-## Neden yerel ve açık model
+## Why an open, local model
 
-Savunma tarafında veri dışarı çıkmıyor. Bu yüzden Qwen gibi açık ağırlıklı modelleri firmanın kendi sunucusunda çalıştırmayı hedefliyoruz. Modeli alana uydurmak için tek bir yöntemle sınırlı kalmayacağız:
+In defense, data does not leave the building. So we aim to run open-weight models such as Qwen on the customer's own servers. We won't rely on a single method to adapt the model to the domain:
 
-- **RAG** – firmanın kendi dokümanları ve deney kayıtlarından bilgi çekme
-- **LoRA / QLoRA** – küçük adaptörlerle ince ayar
-- **Görev adaptörleri** – her ajan için ayrı adaptör
-- **DPO** – mühendis tercihlerine göre hizalama
-- **RL (GRPO)** – doğrulanabilir hedeflerle pekiştirme
-- **Sürekli ön eğitim** – malzeme literatürüyle ek ön eğitim
+- **RAG**: retrieval from the company's own documents and lab records
+- **LoRA / QLoRA**: fine-tuning with small adapters
+- **Task adapters**: a separate adapter per agent
+- **DPO**: alignment to engineers' preferences
+- **RL (GRPO)**: reinforcement with verifiable targets
+- **Continued pretraining**: further pretraining on materials literature
 
-LoRA'nın fikri basit: ana ağırlık matrisini dondurup yanına küçük iki matris ekliyoruz.
+The idea behind LoRA is simple: freeze the main weight matrix and add two small matrices next to it.
 
 ```
 W = W₀ + (α / r) · B · A        r = 16, α = 32
 ```
 
-Böylece parametrelerin yaklaşık %1'ini eğiterek modeli belirli bir göreve alıştırabiliyoruz.
+This lets us adapt the model to a task by training only about 1% of its parameters.
 
-## İlk deneme: NASA outgassing verisiyle QLoRA
+## First experiment: QLoRA on NASA outgassing data
 
-Fikrin çalışıp çalışmadığını görmek için küçük bir deneme yaptık.
+We ran a small experiment to see whether the idea holds up.
 
-- **Model:** Qwen2.5-1.5B, QLoRA (r=16, α=32, eğitilen parametre oranı %1,18)
-- **Veri:** NASA'nın açık outgassing (vakumda gaz salımı) veritabanı
-- **Donanım:** tek RTX 4050 dizüstü GPU (6 GB), yaklaşık 52 dakika eğitim
-- **Görev:** malzeme adı ve koşul verildiğinde TML / CVCM değerlerini ve uygunluk kararını doğru formatta üretmek
+- **Model:** Qwen2.5-1.5B, QLoRA (r=16, α=32, 1.18% of parameters trained)
+- **Data:** NASA's public outgassing (vacuum outgassing) database
+- **Hardware:** a single RTX 4050 laptop GPU (6 GB), about 52 minutes of training
+- **Task:** given a material and its conditions, return TML / CVCM values and a pass/fail call in the right format
 
-| Test | Temel model | LoRA sonrası |
+| Test | Base model | After LoRA |
 |---|---|---|
-| Yeni kalıplar (n=200), tam eşleşme | %7,5 | %72,5 |
-| Elle yazılmış sorular (n=30) | – | %83,3 |
+| Unseen patterns (n=200), exact match | 7.5% | 72.5% |
+| Hand-written questions (n=30) | – | 83.3% |
 
-Küçük bir model ve sıradan bir dizüstü bilgisayarla bu farkı görmek bizi cesaretlendirdi. Asıl çalışmada daha büyük modelleri kiralık H100 GPU'larda eğitmeyi planlıyoruz.
+Seeing this gap with a small model on an ordinary laptop was encouraging. For the real work we plan to train larger models on rented H100 GPUs.
 
-## Odak malzemeler
+## Focus materials
 
-İlk aşama:
-- Yapısal yapıştırıcılar (epoksi, akrilik)
-- Kompozit reçineleri (karbon/cam elyaf matrisleri)
+Phase 1:
+- Structural adhesives (epoxy, acrylic)
+- Composite resins (carbon/glass fiber matrices)
 
-İkinci aşama:
-- Batarya elektrolitleri (iletkenlik, ısıl kararlılık)
-- Radar soğurucu kaplamalar gibi fonksiyonel kaplamalar
+Phase 2:
+- Battery electrolytes (conductivity, thermal stability)
+- Functional coatings such as radar-absorbing coatings
 
-Enerjik malzemeler (patlayıcı, itici yakıt) kapsam dışında.
+Energetic materials (explosives, propellants) are out of scope.
 
-## Rakipler ve farkımız
+## Competitors and how we differ
 
-Citrine Informatics, Uncountable, Albert Invent, Polymerize ve ExoMatter bu alanda çalışan güçlü şirketler. Çoğu genel kimya ve tüketici ürünlerine odaklı ve bulut tabanlı çalışıyor.
+Citrine Informatics, Uncountable, Albert Invent, Polymerize and ExoMatter are strong companies in this space. Most focus on general chemicals and consumer products and run in the cloud.
 
-Bizim farkımız:
-- **Savunma ve havacılık odağı** – yüksek sıcaklık, yorulma, vakum gibi zorlu koşullar
-- **Firmanın içinde çalışma** – kendi sunucusunda, veri dışarı çıkmadan
-- **Fizik destekli tahmin** – az veriyle de güvenilir sonuç için simülasyon desteği
-- **Yerli çözüm** – Türk savunma tedarik zincirine yakın
+What sets us apart:
+- **Defense and aerospace focus**: harsh conditions such as high temperature, fatigue and vacuum
+- **Runs inside the company**: on the customer's own servers, data never leaves
+- **Physics-informed prediction**: simulation support for reliable results from little data
+- **Local**: close to the Turkish defense supply chain
 
-## İş modeli
+## Business model
 
-1. **Pilot Ar-Ge projeleri** – ilk gelir ve gerçek deney verisi
-2. **Yıllık yazılım lisansı** – yerel kurulum, kullanıcı başına
-3. **Firmaya özel model** – firmanın kendi verisiyle eğitilmiş model
+1. **Pilot R&D projects**: first revenue and real experiment data
+2. **Annual software license**: on-premise, per user
+3. **Custom model**: a model trained on the customer's own data
 
-## 12 aylık plan
+## 12-month plan
 
-| Dönem | Odak |
+| Period | Focus |
 |---|---|
-| Ay 1–3 | Veri toplama ve ilk model: NASA açık verisi, literatür ajanı, firma görüşmeleri |
-| Ay 4–8 | Laboratuvar döngüsü: formülasyon ajanları, iki deney turu, ilk pilot |
-| Ay 9–12 | Ürünleşme: yerel sürüm, ilk lisans, batarya için ilk model |
+| Months 1–3 | Data and first model: NASA open data, literature agent, company interviews |
+| Months 4–8 | Lab loop: formulation agents, two rounds of experiments, first pilot |
+| Months 9–12 | Productization: on-premise release, first license, first battery model |
 
-## Dosyalar
+## Files
 
-- [`posterler/LandauMaterials_Sunum.pdf`](posterler/LandauMaterials_Sunum.pdf) – BiGG sunumu (10 slayt)
-- [`posterler/LandauMaterials_Tek_Sayfa_Ozet.pdf`](posterler/LandauMaterials_Tek_Sayfa_Ozet.pdf) – tek sayfalık özet
-- [`gorseller/`](gorseller/) – logo ve özet görselleri
+- [`posters/LandauMaterials_Pitch_Deck.pdf`](posters/LandauMaterials_Pitch_Deck.pdf): pitch deck (10 slides)
+- [`posters/LandauMaterials_One_Pager.pdf`](posters/LandauMaterials_One_Pager.pdf): one-page summary
+- [`images/`](images/): logo and summary images
 
-## Ekip
+## Team
 
-**Sinan Gökmen** – Kurucu Ortak · İTÜ Kimya
-Modelleme ve yapay zekâ. Yapıştırıcı Ar-Ge stajı, yapay zekâ + Monte Carlo simülasyonları, çizge teorisiyle kütle spektrumu tahmini ([ChemiGraph](https://github.com/SinanGokmen/chemigraph)).
+**Sinan Gökmen**, Co-founder · Chemistry, ITU
+Modeling and AI. Adhesive R&D internship, AI + Monte Carlo simulations, graph-theory-based mass spectrum prediction ([ChemiGraph](https://github.com/SinanGokmen/chemigraph)).
 
-**Efe Demirel** – Kurucu Ortak · İTÜ Uzay Mühendisliği
-Platform gereksinimleri, test ve optimizasyon. Yapay zekâ ile tasarım ve optimizasyon, eklemeli imalatla üretilmiş kafes yapılı hücum kenarında kuş çarpması çalışmaları.
+**Efe Demirel**, Co-founder · Aerospace Engineering, ITU
+Platform requirements, testing and optimization. AI-assisted design and optimization, bird-strike work on additively manufactured lattice leading edges.
 
-İletişim: gokmens23@itu.edu.tr
+Contact: gokmens23@itu.edu.tr
